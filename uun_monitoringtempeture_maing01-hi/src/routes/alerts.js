@@ -8,7 +8,7 @@ import Calls from "../calls.js";
 //@@viewOff:imports
 
 //@@viewOn:constants
-const PAGE_SIZE = 10;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 
 const ALERT_TYPE_LABEL = {
   tempTooHigh: "Temperature too high",
@@ -66,6 +66,7 @@ let Alerts = createVisualComponent({
 
     const [selected, setSelected] = useState(new Set());
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
     const [confirmDelete, setConfirmDelete] = useState(null);
     const [toast, setToast] = useState(null);
 
@@ -138,8 +139,8 @@ let Alerts = createVisualComponent({
     const warningOpen  = alerts.filter((a) => a.status === "open" && a.severity === "warning").length;
     const ackCount     = alerts.filter((a) => a.status === "acknowledged").length;
 
-    const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-    const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const pageRows = filtered.slice((page - 1) * pageSize, page * pageSize);
     const allPageSelected = pageRows.length > 0 && pageRows.every((a) => selected.has(a.id));
     const someSelected = selected.size > 0;
 
@@ -453,7 +454,16 @@ let Alerts = createVisualComponent({
                   <div>
                     Page <strong>{page}</strong> of <strong>{totalPages}</strong>
                   </div>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 13, color: "#666" }}>Rows:</span>
+                    <select
+                      className="filter-select"
+                      style={{ padding: "2px 6px", fontSize: 13 }}
+                      value={pageSize}
+                      onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); setSelected(new Set()); }}
+                    >
+                      {PAGE_SIZE_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+                    </select>
                     <button
                       className="icon-btn"
                       disabled={page <= 1}
