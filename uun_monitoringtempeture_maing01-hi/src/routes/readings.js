@@ -7,7 +7,7 @@ import Calls from "../calls.js";
 //@@viewOff:imports
 
 //@@viewOn:constants
-const PAGE_SIZE = 12;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100];
 //@@viewOff:constants
 
 //@@viewOn:helpers
@@ -65,6 +65,7 @@ let Readings = createVisualComponent({
     const [sortKey, setSortKey] = useState("processedAt");
     const [sortDir, setSortDir] = useState("desc");
     const [page, setPage] = useState(1);
+    const [pageSize, setPageSize] = useState(10);
 
     const [readings, setReadings] = useState([]);
     const [total, setTotal] = useState(0);
@@ -89,7 +90,7 @@ let Readings = createVisualComponent({
     // Reload readings when applied filters, page, or sort changes
     useEffect(() => {
       let cancelled = false;
-      const dtoIn = { pageInfo: { pageSize: PAGE_SIZE, pageIndex: page - 1 }, sortBy: sortKey, sortDir };
+      const dtoIn = { pageInfo: { pageSize: pageSize, pageIndex: page - 1 }, sortBy: sortKey, sortDir };
       if (applied.eui) dtoIn.deviceEui = applied.eui;
       if (applied.from) dtoIn.from = new Date(applied.from).toISOString();
       if (applied.to) dtoIn.to = new Date(applied.to + "T23:59:59").toISOString();
@@ -102,7 +103,7 @@ let Readings = createVisualComponent({
         if (!cancelled) setLoadState("ready");
       });
       return () => { cancelled = true; };
-    }, [applied, page, sortKey, sortDir]);
+    }, [applied, page, sortKey, sortDir, pageSize]);
 
     useEffect(() => {
       if (!toast) return;
@@ -115,7 +116,7 @@ let Readings = createVisualComponent({
       return readings.filter(r => statusOf(r, rulesByEui).kind === applied.status);
     }, [readings, applied.status, rulesByEui]);
 
-    const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
     const chips = [];
     if (applied.eui) {
@@ -374,7 +375,16 @@ let Readings = createVisualComponent({
               {total > 0 && (
                 <div className="panel-footer">
                   <div>Page <strong>{page}</strong> of <strong>{totalPages}</strong></div>
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 13, color: "#666" }}>Rows:</span>
+                    <select
+                      className="filter-select"
+                      style={{ padding: "2px 6px", fontSize: 13 }}
+                      value={pageSize}
+                      onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                    >
+                      {PAGE_SIZE_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+                    </select>
                     <button
                       className="icon-btn"
                       disabled={page <= 1}
