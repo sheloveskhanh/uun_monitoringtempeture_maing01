@@ -70,9 +70,21 @@ let Alerts = createVisualComponent({
     const [toast, setToast] = useState(null);
 
     useEffect(() => {
-      Promise.all([Calls.listAlerts({}), Calls.listDevices({})])
-        .then(([alertRes, deviceRes]) => {
-          setAlerts((alertRes.itemList ?? []).filter(Boolean));
+      async function loadAll() {
+        const all = [];
+        let pageIndex = 0;
+        while (true) {
+          const res = await Calls.listAlerts({ pageInfo: { pageSize: 100, pageIndex } });
+          const items = (res.itemList ?? []).filter(Boolean);
+          all.push(...items);
+          if (items.length < 100 || all.length >= (res.pageInfo?.total ?? 0)) break;
+          pageIndex++;
+        }
+        return all;
+      }
+      Promise.all([loadAll(), Calls.listDevices({})])
+        .then(([alerts, deviceRes]) => {
+          setAlerts(alerts);
           setDevices((deviceRes.itemList ?? []).filter(Boolean));
           setLoadState("ready");
         })
@@ -86,8 +98,16 @@ let Alerts = createVisualComponent({
     }, [toast]);
 
     async function reloadAlerts() {
-      const res = await Calls.listAlerts({});
-      setAlerts((res.itemList ?? []).filter(Boolean));
+      const all = [];
+      let pageIndex = 0;
+      while (true) {
+        const res = await Calls.listAlerts({ pageInfo: { pageSize: 100, pageIndex } });
+        const items = (res.itemList ?? []).filter(Boolean);
+        all.push(...items);
+        if (items.length < 100 || all.length >= (res.pageInfo?.total ?? 0)) break;
+        pageIndex++;
+      }
+      setAlerts(all);
     }
 
     function handleApply() {
